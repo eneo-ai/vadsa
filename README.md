@@ -282,6 +282,21 @@ then publishes images to `ghcr.io/eneo-ai/vadsa`:
 
 The images are for `linux/amd64`. Set `VADSA_VERSION` in `.env` to pin a tag.
 
+CI has no GPU and its tests use the fake engine, so nothing in it decodes on CUDA inside the
+image. Before tagging a release, run the image on a GPU host as `compose.yaml` does
+(read-only root, no extra mounts) and send it a short clip of speech:
+
+```bash
+docker compose up -d --build        # wait for /health to answer 200
+VADSA_KEY=... uv run python scripts/realtime_smoke.py speech.wav
+docker compose logs vadsa | grep "realtime step failed"   # must print nothing
+```
+
+The script exits 0 when text deltas and `transcription.done` arrive. The image has no C
+compiler and no writable directory outside `/models` and `/tmp`, so a NeMo setting that
+compiles code at run time (per-stream biasing, an n-gram LM or a boosting tree, which all
+use Triton kernels on CUDA) fails at the first realtime step, and only there.
+
 ## Licence and model attribution
 
 vadsa is licensed under AGPL-3.0-or-later, © Sundsvalls Kommun. See [`LICENSE`](LICENSE).

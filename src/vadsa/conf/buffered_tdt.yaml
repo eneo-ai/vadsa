@@ -4,7 +4,8 @@
 # at v3.0.0, Copyright (c) 2025 NVIDIA CORPORATION, licensed under the Apache License,
 # Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Changes: frame requests,
 # stateful decoding with the tail result, the pipeline's batch size, vadsa's model and
-# window sizes, and the example script's own settings (NMT, metrics, file paths) removed.
+# window sizes, per-stream biasing off, and the example script's own settings (NMT,
+# metrics, file paths) removed.
 #
 # vadsa overwrites asr.model_name, asr.device and the three streaming sizes from its
 # settings when it builds the pipeline.
@@ -21,7 +22,11 @@ asr:
     fused_batch_size: -1
     greedy:
       use_cuda_graph_decoder: true
-      enable_per_stream_biasing: true
+      # Off: vadsa passes no key phrases, and with it on every decoding step on CUDA runs
+      # a Triton kernel, which is compiled at run time with a C compiler into a writable
+      # cache directory. The image has neither. The same holds for ngram_lm_model and
+      # boosting_tree below: leave them empty unless the image gets both.
+      enable_per_stream_biasing: false
       preserve_frame_confidence: false
       max_symbols: 10
       ngram_lm_model: null
